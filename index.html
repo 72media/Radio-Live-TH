@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>วิทยุออนไลน์ ประเทศไทย - Radio Live TH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style id="theme-style">
+    :root {
+      --bg: #0a0a15;
+      --card-bg: #141428;
+      --text: #e0e0ff;
+      --text-muted: #a0a0cc;
+      --accent: #00eaff;
+      --accent-dark: #00aaff;
+      --border: #252540;
+      --shadow: 0 12px 35px rgba(0, 234, 255, 0.15);
+      --player-bg: rgba(20,20,40,0.94);
+      --shadow-color: rgba(0,234,255,0.25);
+    }
+  </style>
+
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 15px;
+      transition: background 0.8s ease, color 0.8s ease;
+    }
+
+    header { text-align:center; margin:2.5rem 0 3rem; }
+    h1 {
+      font-size: 2.9rem;
+      font-weight:700;
+      background: linear-gradient(90deg, var(--accent), #a78bfa, #ff71ce);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+    }
+    .subtitle { color:var(--text-muted); font-size:1.15rem; }
+
+    .player-bar {
+      position: sticky;
+      top:0; z-index:100;
+      background: var(--player-bg);
+      backdrop-filter: blur(14px);
+      border-bottom:1px solid var(--border);
+      padding:1.3rem 1.5rem;
+      margin:0 -15px 2.5rem;
+      box-shadow:0 8px 30px rgba(0,0,0,0.6);
+      transition: background 0.8s ease;
+    }
+
+    #audio-player { width:100%; height:56px; outline:none; border-radius:14px; background:#1e1e38; }
+
+    .visualizer-container {
+      margin-top:1rem;
+      height:90px;
+      background:#0f0f22;
+      border-radius:12px;
+      overflow:hidden;
+      position:relative;
+    }
+
+    #visualizer { width:100%; height:100%; display:block; }
+
+    .style-selector, .color-controls {
+      margin:12px 0;
+      text-align:center;
+      color:var(--text-muted);
+      font-size:0.95rem;
+    }
+
+    .color-controls label {
+      display: inline-block;
+      margin: 8px 12px;
+      min-width: 140px;
+    }
+
+    .color-controls input[type="range"] {
+      width: 160px;
+      vertical-align: middle;
+    }
+
+    .color-controls span {
+      display: inline-block;
+      min-width: 40px;
+      text-align: right;
+      color: var(--accent);
+    }
+
+    .now-playing {
+      text-align:center;
+      margin-top:1.2rem;
+      font-size:1.2rem;
+      font-weight:500;
+      color:var(--accent);
+      text-shadow:0 0 12px rgba(0,0,0,0.5);
+    }
+
+    .radio-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(220px,1fr));
+      gap:1.7rem;
+      max-width:1400px;
+      margin:0 auto;
+    }
+
+    .radio-card {
+      background:var(--card-bg);
+      border-radius:18px;
+      overflow:hidden;
+      transition:all 0.4s ease;
+      border:1px solid var(--border);
+      cursor:pointer;
+      position:relative;
+      box-shadow:var(--shadow);
+    }
+
+    .radio-card:hover {
+      transform:translateY(-12px);
+      box-shadow:0 30px 60px var(--shadow-color);
+      border-color:var(--accent);
+    }
+
+    .radio-card img { width:100%; height:185px; object-fit:cover; }
+
+    .card-content { padding:1.4rem 1.5rem; }
+    .card-title { font-size:1.2rem; font-weight:600; margin-bottom:0.5rem; color:white; }
+    .card-status { font-size:0.93rem; color:var(--text-muted); }
+
+    .play-btn {
+      position:absolute;
+      bottom:1.3rem; right:1.3rem;
+      width:56px; height:56px;
+      background:var(--accent);
+      color:#000;
+      border:none;
+      border-radius:50%;
+      font-size:1.6rem;
+      display:flex; align-items:center; justify-content:center;
+      cursor:pointer;
+      box-shadow:0 10px 30px rgba(0,0,0,0.5);
+      transition:all 0.3s ease;
+    }
+
+    .play-btn:hover { transform:scale(1.18); }
+
+    .playing .play-btn { background:#ff4d88; color:white; }
+
+    @media (max-width:768px) {
+      .radio-grid { grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:1.4rem; }
+      .radio-card img { height:165px; }
+      h1 { font-size:2.5rem; }
+      .color-controls label { margin:6px 8px; }
+    }
+
+    @media (max-width:480px) { .radio-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>วิทยุออนไลน์ ประเทศไทย</h1>
+    <p class="subtitle">ฟังวิทยุ FM ออนไลน์คุณภาพ พร้อม visualizer ปรับแต่งสีได้ละเอียด</p>
+  </header>
+
+  <div class="player-bar">
+    <audio id="audio-player" controls crossorigin="anonymous"></audio>
+    
+    <div class="visualizer-container">
+      <canvas id="visualizer"></canvas>
+    </div>
+    
+    <div class="style-selector">
+      สไตล์ Visualizer: 
+      <select id="viz-style">
+        <option value="mirrored">Mirrored Glow</option>
+        <option value="circular">Circular Wave</option>
+        <option value="neon">Neon Spectrum</option>
+        <option value="particle">Particle Dream</option>
+      </select>
+    </div>
+
+    <div class="color-controls">
+      <label>Hue: <input type="range" id="hue-slider" min="0" max="360" value="200"><span id="hue-value">200</span>°</label>
+      <label>Saturation: <input type="range" id="sat-slider" min="0" max="100" value="85"><span id="sat-value">85</span>%</label>
+      <label>Lightness: <input type="range" id="light-slider" min="0" max="100" value="60"><span id="light-value">60</span>%</label>
+    </div>
+    
+    <div class="now-playing" id="now-playing">เลือกสถานีเพื่อเริ่มฟัง...</div>
+  </div>
+
+  <div class="radio-grid" id="radio-list"></div>
+
+  <script>
+    const stations = [
+      {name:"📻 COOL fahrenheit", image:"https://www.tvjaa.com/storage/radio-channels/coolfahrenheit.png", url:"https://coolism-web.cdn.byteark.com/;stream/1"},
+      {name:"📻 EFM", image:"https://www.tvjaa.com/storage/radio-channels/efm.png", url:"https://atimehd.smartclick.co.th/efm/hls/efm.m3u8"},
+      {name:"📻 GREEN WAVE", image:"https://www.tvjaa.com/storage/radio-channels/greenwave.png", url:"https://atimehd.smartclick.co.th/greenwave/hls/greenwave.m3u8"},
+      {name:"📻 MET 107", image:"https://www.tvjaa.com/storage/radio-channels/met107.png", url:"https://eb27a17z.mcot.net/FM107/fm107.stream_aac/chunklist_w103872406.m3u8"},
+      {name:"📻 Active FM99", image:"https://www.tvjaa.com/storage/radio-channels/active99fm.png", url:"https://uiu6f1j7.mcot.net/FM99/fm99.stream_aac/playlist.m3u8"},
+      {name:"📻 คลื่นความคิด FM96.5", image:"https://www.tvjaa.com/storage/radio-channels/965fm.png", url:"https://e4hq2o44.mcot.net/FM965/fm965.stream_aac/chunklist_w1982010370.m3u8"},
+      {name:"📻 News Network", image:"https://www.tvjaa.com/storage/radio-channels/mcotnewsnetwork.png", url:"https://ymqaf8yp.mcot.net/FM1005/fm1005.stream_aac/playlist.m3u8"},
+      {name:"📻 Mellow 97.5", image:"https://www.tvjaa.com/storage/radio-channels/mellow975.png", url:"https://tkx5l99p.mcot.net/Mellow/fm975.stream_aac/chunklist_w488259280.m3u8"},
+      {name:"📻 ลูกทุ่งมหานคร FM95", image:"https://www.tvjaa.com/storage/radio-channels/fm95.png", url:"https://t24d2ljc.mcot.net/FM95/fm95.stream_aac/chunklist_w1826020205.m3u8"},
+      {name:"📻 Flex 104.5", image:"https://www.tvjaa.com/storage/radio-channels/flex10452.png", url:"https://streaming.flexconnect.net/voiceflex/voiceflex/playlist.m3u8"},
+      {name:"📻 City Radio 90.25", image:"https://www.tvjaa.com/storage/radio-channels/cityradio9025.png", url:"https://media.onair.one:8200/1/;"},
+      {name:"📻 วิทยุครอบครัวข่าว", image:"https://www.tvjaa.com/storage/radio-channels/fm106family.png", url:"https://radio11.plathong.net/7138/;stream.mp3"},
+      {name:"📻 สวพ. FM91", image:"https://www.tvjaa.com/storage/radio-channels/fm91.png", url:"https://www.fm91bkk.com:8900/;stream.mp3"},
+      {name:"📻 สวท.FM 97 MHz", image:"https://www.tvjaa.com/storage/radio-channels/qualitynewsstation.png", url:"https://cdn-th2.login.in.th/shoutcast/8610"},
+      {name:"📻 Sunshine Radio", image:"https://www.tvjaa.com/storage/radio-channels/sunshine.png", url:"https://cdn-th2.livestreaming.in.th/shoutcast/8030"},
+      {name:"📻 94FMCLUB", image:"https://www.tvjaa.com/storage/radio-channels/94fmclubradio.png", url:"https://plus.onair.network:8130/94fmclub2"},
+      {name:"📻 XFM Chiangmai", image:"https://www.tvjaa.com/storage/radio-channels/xfmnetwork.png", url:"https://radio12.plathong.net/7360/;stream.mp3"},
+      {name:"📻 LIVE 89.5", image:"https://www.tvjaa.com/storage/radio-channels/895pattaya.png", url:"https://4118.radio4.thzhost.com/;stream.mp3"},
+      {name:"📻 Yesterday FM106.5", image:"https://www.tvjaa.com/storage/radio-channels/yesterday.png", url:"https://4122.radio4.thzhost.com/;stream"},
+      {name:"📻 Smile FM95.25", image:"https://www.tvjaa.com/storage/radio-channels/smile9525.png", url:"https://radio12.plathong.net/8846/;stream.mp3"},
+      {name:"📻 สไมล์ลูกทุ่ง FM101", image:"https://www.tvjaa.com/storage/radio-channels/smile101.png", url:"https://radio12.plathong.net/8612/;stream.mp3"},
+      {name:"📻 WOW RADIO ONLINE", image:"https://www.tvjaa.com/storage/radio-channels/wowradio.png", url:"https://inter.wowradiohit.com/radio/8000/stream.mp3"},
+      {name:"📻 รักไทยลูกทุ่ง", image:"https://www.tvjaa.com/storage/radio-channels/rukthailooktung.png", url:"https://radio11.plathong.net/8896/;stream.mp3"},
+      {name:"📻 PASSION FM", image:"https://onair.one/wp-content/uploads/2025/08/47rrdQ6k9B-560x560.jpg", url:"https://media.onair.one/8170/my/;"},
+      {name:"FM 89 I AM RADIO", image:"https://onair.one/wp-content/uploads/2024/11/FM89LOPBURI-560x560.jpg", url:"https://media.onair.one:8030/fm89"},
+      {name:"FM 89.5 RADIO THAILAND", image:"https://onair.one/wp-content/uploads/2025/09/RADIOTH-895-560x560.jpg", url:"https://radio-org-01-ott.prd.go.th/ska_fm89_50"},
+      {name:"FM 89.5 , FM 92 ดนตรีสีสัน", image:"https://onair.one/wp-content/uploads/2025/09/linerichmessage-onair-media-g-560x560.jpg", url:"https://media.onair.one:8170/radio.mp3"},
+      {name:"FM 89.75", image:"https://onair.one/wp-content/uploads/2024/11/8975-10625-8975-560x560.jpg", url:"https://media.onair.one/8010/8975/;"},
+      {name:"FM 90.25 CITY RADIO", image:"https://onair.one/wp-content/uploads/2025/02/linerichmessage-492-560x560.jpg", url:"https://link.cityradiopattaya.com/8200/1/;"},
+      {name:"📻 FM 90.5 RADIO THAILAND", image:"https://onair.one/wp-content/uploads/2025/09/RADIOTH-905-560x560.jpg", url:"https://radio-org-01-ott.prd.go.th/ska_fm90_5"},
+      {name:"📻 FM 91 PATTAYA MUNDEE", image:"https://onair.one/wp-content/uploads/2024/11/444489281_1018338006529927_3971246088966105095_n-560x560.jpg", url:"https://link.cityradiopattaya.com/8100/OBdirect/;"},
+      {name:"📻 FM 93 LOVE RADIO", image:"https://onair.one/wp-content/uploads/2024/11/274166638_4842453472489815_8662340256238586135_n-560x560.jpg", url:"https://media.onair.one:8090/onair"},
+      {name:"📻 FM 94 FMCLUB", image:"https://onair.one/wp-content/uploads/2024/11/linerichmessage-560x560.jpg", url:"https://media.onair.one:8130/94fmclub"},
+      {name:"📻 FM 98 YALA", image:"https://onair.one/wp-content/uploads/2024/11/FM98-YALA-560x560.jpg", url:"https://a.hostpleng.cloud/9098/stream"},
+      {name:"📻 FM 98 Dongtan Beach", image:"https://onair.one/wp-content/uploads/2026/01/10225-560x560.jpg", url:"https://media.onair.one:8030/98"},
+      {name:"📻 FM 99.75 ฟ้าใสเรดิโอ", image:"https://onair.one/wp-content/uploads/2024/11/fhasai-logo-560x560.png", url:"https://media.onair.one/8030/9975/;"},
+      {name:"📻 จส.100", image:"https://onair.one/wp-content/uploads/2024/11/d26a29ccd8ab4c0c0e1590f4272ea9cb_full.png", url:"https://cdn-th2.livestreaming.in.th/shoutcast/8510"},
+      {name:"📻 FM 106 วิทยุครอบครัวข่าว", image:"https://onair.one/wp-content/uploads/2024/11/363359382_1024167925604080_901920639986926123_n-560x560.jpg", url:"https://radio11.plathong.net/7138/;stream.mp3"},
+      {name:"📻 FM 106 APPLE RADIO", image:"https://onair.one/wp-content/uploads/2025/03/AppleRadio-106-560x560.jpg", url:"https://80.hostpleng.com/api.php?url=http://112.121.150.133:8340/;"},
+      {name:"📻 FM 106.25", image:"https://onair.one/wp-content/uploads/2024/11/8975-10625-10625-560x560.jpg", url:"https://media.onair.one/8010/10625/;"},
+      {name:"📻 PASSION AM", image:"https://onair.one/wp-content/uploads/2024/11/content_1_bg_sd_20240910_032824-560x540.jpg", url:"https://media.onair.one:8170/am"},
+      {name:"📻 SUNSHINE RADIO THAILAND", image:"https://onair.one/wp-content/uploads/2024/11/sunshine-logo.jpg", url:"https://cdn-th2.livestreaming.in.th/shoutcast/8030"},
+      {name:"📻 FM 88 MHz วิทยุ มอ.หาดใหญ่", image:"https://onair.one/wp-content/uploads/2025/08/488248582_1301952425041915_7441289878781400160_n-560x560.jpg", url:"https://media.onair.one:8120/stream/1/"},
+      {name:"📻 FM 107.25 MHz วิทยุ มอ.ปัตตานี", image:"https://onair.one/wp-content/uploads/2025/01/347848119_1439908946771482_2961914427424320825_n-560x560.jpg", url:"https://plus.onair.network:8170/psup"},
+      {name:"📻 วิทยุเพื่อการเกษตร", image:"https://onair.one/wp-content/uploads/2024/11/cropped-on-air-1.png", url:"https://cdn-th2.livestreaming.in.th/shoutcast/8145"},
+      {name:"📻 Surf Radio", image:"https://onair.one/wp-content/uploads/2024/11/cropped-on-air-1.png", url:"https://stream.surf.radio//surf1025"},
+      {name:"📻 ดนตรีสีสัน", image:"https://onair.one/wp-content/uploads/2025/02/305561011_754459848848515_1540767025656647185_n-1-560x560.jpg", url:"https://80.hostpleng.com/api.php?url=http://112.121.150.133:9102/;"},
+      {name:"📻 95 TheSPOT FM", image:"https://onair.one/wp-content/uploads/2024/11/cropped-on-air-1.png", url:"https://audio-edge-jfbmv.sin.d.radiomast.io/ce7b352b-a993-4451-8c9c-9c6e615402f8"},
+      {name:"📻 FM 91 TRAFFIC PRO", image:"https://onair.one/wp-content/uploads/2024/11/on-air-1-1.png", url:"https://www.fm91bkk.com:8900/;stream.mp3"},
+    ];
+
+    const audio = document.getElementById("audio-player");
+    const nowPlaying = document.getElementById("now-playing");
+    const container = document.getElementById("radio-list");
+    const canvas = document.getElementById("visualizer");
+    const ctx = canvas.getContext("2d");
+    const styleSelect = document.getElementById("viz-style");
+
+    const hueSlider = document.getElementById("hue-slider");
+    const satSlider = document.getElementById("sat-slider");
+    const lightSlider = document.getElementById("light-slider");
+    const hueValue = document.getElementById("hue-value");
+    const satValue = document.getElementById("sat-value");
+    const lightValue = document.getElementById("light-value");
+
+    let userHue = 200;
+    let userSat = 85;
+    let userLight = 60;
+
+    hueSlider.addEventListener("input", () => { userHue = +hueSlider.value; hueValue.textContent = userHue; });
+    satSlider.addEventListener("input", () => { userSat = +satSlider.value; satValue.textContent = userSat; });
+    lightSlider.addEventListener("input", () => { userLight = +lightSlider.value; lightValue.textContent = userLight; });
+
+    let audioCtx = null;
+    let analyser = null;
+    let dataArray = null;
+    let source = null;
+    let currentCard = null;
+    let isVisualizerReady = false;
+    let currentStyle = "mirrored";
+
+    const themes = {
+      mirrored: { bg: "#0a0f1e", cardBg: "#121c30", text: "#d0e8ff", textMuted: "#8ab4ff", accent: "#40c4ff", accentDark: "#0091ea", border: "#1e3a5f", playerBg: "rgba(18,28,48,0.94)", shadow: "rgba(64,196,255,0.22)" },
+      circular: { bg: "#0b1a18", cardBg: "#132624", text: "#d0ffe8", textMuted: "#8affa4", accent: "#40ffaa", accentDark: "#00e68a", border: "#1e5f4a", playerBg: "rgba(19,38,36,0.94)", shadow: "rgba(64,255,170,0.22)" },
+      neon: { bg: "#14001a", cardBg: "#220033", text: "#ffd0ff", textMuted: "#ff8aff", accent: "#ff40ff", accentDark: "#e600e6", border: "#4a1e4a", playerBg: "rgba(34,0,51,0.94)", shadow: "rgba(255,64,255,0.28)" },
+      particle: { bg: "#1a0f00", cardBg: "#2e1a00", text: "#ffe8d0", textMuted: "#ffb68a", accent: "#ffaa40", accentDark: "#e68a00", border: "#5f4a1e", playerBg: "rgba(46,26,0,0.94)", shadow: "rgba(255,170,64,0.25)" }
+    };
+
+    function applyTheme(style) {
+      const t = themes[style] || themes.mirrored;
+      document.documentElement.style.setProperty('--bg', t.bg);
+      document.documentElement.style.setProperty('--card-bg', t.cardBg);
+      document.documentElement.style.setProperty('--text', t.text);
+      document.documentElement.style.setProperty('--text-muted', t.textMuted);
+      document.documentElement.style.setProperty('--accent', t.accent);
+      document.documentElement.style.setProperty('--accent-dark', t.accentDark);
+      document.documentElement.style.setProperty('--border', t.border);
+      document.documentElement.style.setProperty('--player-bg', t.playerBg);
+      document.documentElement.style.setProperty('--shadow-color', t.shadow);
+    }
+
+    styleSelect.addEventListener("change", (e) => {
+      currentStyle = e.target.value;
+      applyTheme(currentStyle);
+    });
+
+    applyTheme(currentStyle);
+
+    function resizeCanvas() {
+      canvas.width = canvas.offsetWidth * devicePixelRatio;
+      canvas.height = canvas.offsetHeight * devicePixelRatio;
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function initVisualizer() {
+      if (audioCtx) return;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+        source = audioCtx.createMediaElementSource(audio);
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        isVisualizerReady = true;
+      } catch (err) {
+        console.error("Visualizer init failed:", err);
+      }
+    }
+
+    function drawVisualizer() {
+      requestAnimationFrame(drawVisualizer);
+
+      if (!isVisualizerReady || !analyser || !dataArray) {
+        ctx.fillStyle = 'rgba(10,10,34,0.6)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      analyser.getByteFrequencyData(dataArray);
+
+      ctx.fillStyle = 'rgba(10,10,34,0.18)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const baseHue = userHue;
+
+      if (currentStyle === "mirrored") {
+        const centerY = canvas.height / 2;
+        const barWidth = (canvas.width / dataArray.length) * 2.5;
+        let x = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          let barHeight = dataArray[i] / 1.3;
+          const hue = (baseHue + i * 2 + barHeight * 0.4) % 360;
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = `hsl(${hue}, ${userSat}%, ${userLight}%)`;
+          ctx.fillStyle = `hsl(${hue}, ${userSat}%, ${userLight}%)`;
+          ctx.fillRect(x, centerY - barHeight, barWidth, barHeight);
+          ctx.fillRect(x, centerY, barWidth, barHeight);
+          x += barWidth + 2;
+        }
+        ctx.shadowBlur = 0;
+      } else if (currentStyle === "circular") {
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = Math.min(centerX, centerY) - 40;
+        for (let i = 0; i < dataArray.length; i++) {
+          const value = dataArray[i] / 255;
+          const barHeight = value * 120;
+          const angle = (i / dataArray.length) * Math.PI * 2;
+          const x1 = centerX + Math.cos(angle) * radius;
+          const y1 = centerY + Math.sin(angle) * radius;
+          const x2 = centerX + Math.cos(angle) * (radius + barHeight);
+          const y2 = centerY + Math.sin(angle) * (radius + barHeight);
+          const hue = (baseHue + i * 1.5) % 360;
+          ctx.strokeStyle = `hsl(${hue}, ${userSat}%, ${userLight}%)`;
+          ctx.lineWidth = 3 + value * 5;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      } else if (currentStyle === "neon") {
+        const barWidth = canvas.width / dataArray.length;
+        let x = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          let barHeight = (dataArray[i] / 255) * canvas.height * 0.8;
+          const gradient = ctx.createLinearGradient(x, canvas.height, x, canvas.height - barHeight);
+          gradient.addColorStop(0, `hsl(${baseHue + 30}, ${userSat}%, ${userLight + 10}%)`);
+          gradient.addColorStop(0.5, `hsl(${baseHue}, ${userSat}%, ${userLight}%)`);
+          gradient.addColorStop(1, `hsl(${baseHue - 30}, ${userSat}%, ${userLight - 10}%)`);
+          ctx.fillStyle = gradient;
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = `hsl(${baseHue}, 100%, 60%)`;
+          ctx.fillRect(x, canvas.height - barHeight, barWidth - 1, barHeight);
+          const reflectHeight = barHeight * 0.4;
+          ctx.fillStyle = `hsla(${baseHue}, ${userSat}%, ${userLight}%, 0.3)`;
+          ctx.fillRect(x, canvas.height, barWidth - 1, reflectHeight);
+          x += barWidth;
+        }
+        ctx.shadowBlur = 0;
+      } else if (currentStyle === "particle") {
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        for (let i = 0; i < dataArray.length; i += 4) {
+          const value = dataArray[i] / 255;
+          if (value < 0.1) continue;
+          const angle = (i / dataArray.length) * Math.PI * 2 + Date.now() * 0.0005;
+          const dist = value * 200 + 50;
+          const x = centerX + Math.cos(angle) * dist;
+          const y = centerY + Math.sin(angle) * dist;
+          const hue = (baseHue + i * 1.8 + value * 50) % 360;
+          ctx.fillStyle = `hsla(${hue}, ${userSat}%, ${userLight}%, ${value * 0.8 + 0.2})`;
+          ctx.shadowBlur = 30;
+          ctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
+          const size = value * 12 + 3;
+          ctx.beginPath();
+          ctx.arc(x, y, size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+      }
+    }
+    drawVisualizer();
+
+    function createCard(station) {
+      const card = document.createElement("div");
+      card.className = "radio-card";
+      card.innerHTML = `
+        <img src="${station.image}" alt="${station.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/220x185?text=Radio'">
+        <div class="card-content">
+          <div class="card-title">${station.name}</div>
+          <div class="card-status">คลิกเพื่อฟัง</div>
+        </div>
+        <button class="play-btn">▶</button>
+      `;
+
+      const btn = card.querySelector(".play-btn");
+
+      card.addEventListener("click", () => {
+        if (currentCard && currentCard !== card) {
+          currentCard.classList.remove("playing");
+          currentCard.querySelector(".play-btn").textContent = "▶";
+        }
+
+        if (audio.src === station.url && !audio.paused) {
+          audio.pause();
+          card.classList.remove("playing");
+          btn.textContent = "▶";
+          nowPlaying.textContent = "หยุดชั่วคราว...";
+          return;
+        }
+
+        audio.src = station.url;
+        audio.play()
+          .then(() => {
+            initVisualizer();
+            card.classList.add("playing");
+            btn.textContent = "❚❚";
+            nowPlaying.textContent = `กำลังเล่น: ${station.name.replace("📻 ", "")}`;
+            currentCard = card;
+          })
+          .catch(err => {
+            nowPlaying.textContent = `⚠️ ไม่สามารถเล่น: ${err.message || "ปัญหาเครือข่าย/CORS"}`;
+          });
+      });
+
+      return card;
+    }
+
+    stations.forEach(station => {
+      if (station.url && station.url.trim() !== "") {
+        container.appendChild(createCard(station));
+      }
+    });
+  </script>
+
+</body>
+</html>
